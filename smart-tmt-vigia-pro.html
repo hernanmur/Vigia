@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#06120f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Smart TMT · Vigía Pro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: premium command console for one mountain — calm when safe, unmistakable when not
+   IDEA: a forest ranger's lookout instrument: a risk dial, a live scope, weather and a playbook
+   PICTURE: glowing radial risk gauge over a layered night-mountain hero; live scope with HUD and coloured zones
+   COLOUR and TYPE: deep forest-night ground, glass cards, Smart TMT red, semáforo ramp green→yellow→orange→red; Plus Jakarta Sans
+   LAYOUT: hero dial, then scope + signals, then weather and setup; five-tab bottom bar; stacks on phones */
+:root{color-scheme:dark;--bg:#050d0b;--ink:#f2f6f3;--mute:#a3b5ac;--dim:#71847b;--line:rgba(255,255,255,.085);--glass:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.025));--brand:#ff3d2e;--ok:#34d399;--mid:#facc15;--amb:#fb923c;--red:#ff3d2e;--fire:#ff7a1a;--smoke:#a5d8ff;--r:22px;--lv:#71847b}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:80px}
+body{margin:0;color:var(--ink);background:var(--bg);font:16px/1.5 "Plus Jakarta Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:clip;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+.bgfx{position:fixed;inset:0;z-index:-1;background:radial-gradient(70% 45% at 90% -5%,rgba(255,96,48,.18),transparent 60%),radial-gradient(60% 45% at -5% 0%,rgba(52,211,153,.12),transparent 60%),linear-gradient(180deg,#081814,#050b0a 55%,#040807)}
+.num{font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+/* top bar */
+.top{position:sticky;top:0;z-index:8;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(10px + env(safe-area-inset-top)) max(4vw,14px) 10px;background:rgba(6,16,13,.72);backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:11px}
+.brand svg{width:40px;height:40px;flex:none;filter:drop-shadow(0 6px 14px rgba(255,61,46,.35))}
+.brand b{display:block;font-size:18px;font-weight:800;line-height:1.05;letter-spacing:-.01em}
+.brand span{font-size:12.5px;color:var(--mute);font-weight:500}
+.chips{display:flex;gap:6px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 11px;border-radius:99px;background:rgba(255,255,255,.06);border:1px solid var(--line);font-size:13px;font-weight:600;white-space:nowrap;color:var(--mute)}
+.chip svg{width:16px;height:16px}
+.chip.warn{color:#1b1200;background:var(--mid);border-color:var(--mid)}
+@media(max-width:420px){#cClock{display:none}}
+main{max-width:1200px;margin:0 auto;padding:18px max(4vw,14px)}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 24px 48px -28px rgba(0,0,0,.7)}
+h1,h2,h3{margin:0;letter-spacing:-.015em}
+h2{font-size:18px;font-weight:700}
+.ch{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.sub{color:var(--mute);font-size:14px;margin:2px 0 0}
+.grid{display:grid;gap:16px}
+.g2{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px;align-items:start}
+.g2.eq{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media(max-width:920px){.g2,.g2.eq{grid-template-columns:minmax(0,1fr)}}
+/* hero */
+.hero{position:relative;overflow:hidden;display:grid;grid-template-columns:auto minmax(0,1fr);gap:22px;align-items:center;padding:22px;border-radius:28px;background:radial-gradient(60% 90% at 14% 50%,color-mix(in srgb,var(--lv) 26%,transparent),transparent 70%),linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.02));border:1px solid color-mix(in srgb,var(--lv) 30%,rgba(255,255,255,.08));margin-bottom:16px;transition:border-color .6s}
+.hero .ridge{position:absolute;left:0;right:0;bottom:0;width:100%;height:46%;pointer-events:none;opacity:.55}
+.hero>*:not(.ridge){position:relative}
+.hero[data-l=ok]{--lv:var(--ok)}.hero[data-l=mid]{--lv:var(--mid)}.hero[data-l=hi]{--lv:var(--amb)}.hero[data-l=red]{--lv:var(--red)}
+.gauge{position:relative;width:212px;height:212px}
+.gauge svg{width:100%;height:100%;overflow:visible}
+.gv{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.gv b{font-size:58px;font-weight:800;line-height:1;color:var(--ink)}
+.gv span{font-size:13px;color:var(--mute);font-weight:600;margin-top:4px}
+#gArc{transition:stroke-dasharray .8s cubic-bezier(.2,.8,.2,1)}
+.lvl{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px;border-radius:99px;font-size:13px;font-weight:700;background:color-mix(in srgb,var(--lv) 18%,transparent);color:color-mix(in srgb,var(--lv) 80%,white);border:1px solid color-mix(in srgb,var(--lv) 35%,transparent)}
+.lvl i{width:8px;height:8px;border-radius:50%;background:var(--lv);box-shadow:0 0 10px var(--lv)}
+.hero[data-l=red] .lvl i{animation:blink .9s infinite}
+.hero h1{font-size:clamp(26px,4vw,38px);line-height:1.08;font-weight:800;margin:12px 0 6px;text-wrap:balance}
+.hero p{margin:0;color:var(--mute);max-width:52ch}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}
+.tri{background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:16px;padding:10px 12px;backdrop-filter:blur(6px)}
+.tri span{display:block;font-size:12px;color:var(--mute);font-weight:600}
+.tri b{display:block;font-size:19px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tri small{font-size:12px;color:var(--dim);display:block;line-height:1.3}
+@media(max-width:620px){.tri b{font-size:16px}.tri{padding:9px 10px}}
+@media(max-width:620px){.hero{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;padding:20px 16px}.hero p{margin:0 auto}.gauge{width:190px;height:190px}.trio{text-align:left;width:100%}}
+@keyframes blink{50%{opacity:.3}}
+/* scope */
+.stage{position:relative;width:100%;aspect-ratio:16/9;background:#020504;border-radius:18px;overflow:hidden;border:1px solid var(--line)}
+.stage video,#img,#demo{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
+#ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.stage.edit #ov{pointer-events:auto;cursor:crosshair;touch-action:none}
+.hud{position:absolute;left:10px;right:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+.hc{background:rgba(0,0,0,.6);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:4px 10px;border-radius:99px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.hc.rec::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--brand);margin-right:7px;vertical-align:1px;animation:blink 1.4s infinite}
+.corner{position:absolute;width:24px;height:24px;border:2px solid rgba(255,255,255,.6);pointer-events:none}
+.c1{left:9px;top:9px;border-right:0;border-bottom:0;border-top-left-radius:8px}.c2{right:9px;top:9px;border-left:0;border-bottom:0;border-top-right-radius:8px}.c3{left:9px;bottom:9px;border-right:0;border-top:0;border-bottom-left-radius:8px}.c4{right:9px;bottom:9px;border-left:0;border-top:0;border-bottom-right-radius:8px}
+.scan{position:absolute;left:0;right:0;height:30%;background:linear-gradient(180deg,transparent,rgba(165,216,255,.07),transparent);animation:scan 4s linear infinite;pointer-events:none}
+@keyframes scan{from{top:-30%}to{top:100%}}
+.empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:14px;background:radial-gradient(120% 90% at 50% 110%,#123224 0,#030807 70%)}
+.empty svg{width:min(80%,460px);height:auto;display:block;margin:0 auto 4px}
+.empty p{margin:0;color:var(--mute);font-size:14px}
+.hint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:var(--mid);color:#1b1300;font-weight:700;font-size:13.5px;padding:7px 14px;border-radius:99px;white-space:nowrap;box-shadow:0 8px 20px rgba(0,0,0,.4)}
+/* buttons */
+button,.btn{font:600 15px "Plus Jakarta Sans",system-ui,sans-serif;min-height:46px;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;text-align:center;transition:background .2s,border-color .2s,transform .1s}
+button:active,.btn:active{transform:scale(.98)}
+button:hover,.btn:hover{background:rgba(255,255,255,.1)}
+button svg,.btn svg{width:18px;height:18px;flex:none}
+button:focus-visible,.btn:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--mid);outline-offset:2px}
+.primary{background:linear-gradient(180deg,#ff5a3c,#e5322d);border-color:#ff5a3c;color:#fff;font-size:16px;font-weight:700;box-shadow:0 10px 24px -10px rgba(255,61,46,.7)}
+.primary:hover{background:linear-gradient(180deg,#ff6a4c,#ef3b30)}
+.primary.on{background:rgba(255,255,255,.06);border-color:var(--line);box-shadow:none}
+.danger{background:var(--red);border-color:var(--red);color:#fff}
+.ghost{background:transparent}
+button[aria-pressed=true]{background:var(--mid);border-color:var(--mid);color:#1b1300}
+.ctrl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.ctrl .primary{grid-column:1/-1}
+@media(max-width:520px){.ctrl{grid-template-columns:1fr 1fr}}
+/* signals */
+.sig{display:grid;gap:14px}
+.sg{display:grid;grid-template-columns:96px 1fr 64px;align-items:center;gap:12px;font-size:14px;font-weight:600}
+.sg .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.track{height:10px;background:rgba(0,0,0,.4);border-radius:9px;position:relative;overflow:hidden;border:1px solid var(--line)}
+.track i{position:absolute;inset:0 auto 0 0;width:0;border-radius:9px;transition:width .6s}
+.track::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;background:rgba(255,255,255,.6)}
+#bS{background:linear-gradient(90deg,#5aa9e6,var(--smoke))}#bF{background:linear-gradient(90deg,#ff4d1a,#ffb02e)}#bP{background:linear-gradient(90deg,var(--mid),var(--amb))}
+.help{color:var(--mute);font-size:13.5px;margin:10px 0 0}
+.fig{position:relative;height:200px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font:600 11.5px "Plus Jakarta Sans",sans-serif;fill:var(--dim)}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--mute);font-weight:600;flex-wrap:wrap}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+/* setup */
+.setup{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;margin-bottom:12px}
+.ring{width:64px;height:64px;position:relative}.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:16px;font-weight:800}
+.steps{list-style:none;margin:0;padding:0}
+.steps li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:14.5px;font-weight:600}
+.steps li:first-child{border-top:0}
+.steps .ck{width:24px;height:24px;border-radius:50%;border:2px solid var(--dim);display:grid;place-items:center;flex:none}
+.steps .done .ck{background:var(--ok);border-color:var(--ok)}
+.steps .done .ck::after{content:"";width:9px;height:5px;border:2.5px solid #052e1c;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.steps .done span{color:var(--mute);text-decoration:line-through;text-decoration-color:rgba(255,255,255,.2)}
+.steps button{margin-left:auto;min-height:36px;padding:6px 12px;font-size:13px;border-radius:10px}
+/* weather */
+.wx{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
+@media(max-width:760px){.wx{grid-template-columns:minmax(0,1fr)}}
+.wbig{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}
+.wbig b{font-size:60px;font-weight:800;line-height:.95}
+.wgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+.wc{background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:16px;padding:12px}
+.wc span{display:block;font-size:12.5px;color:var(--mute);font-weight:600}
+.wc b{font-size:22px;font-weight:800;white-space:nowrap}
+.compass{width:150px;height:150px;margin:0 auto}
+.fcast{display:flex;align-items:flex-end;gap:3px;height:120px;margin-top:8px}
+.fcast i{flex:1;border-radius:5px 5px 2px 2px;min-height:4px;position:relative}
+.fx{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);margin-top:6px;font-weight:600}
+.scale{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.scale span{font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px}
+/* list rows */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
+@media(max-width:620px){.stats{grid-template-columns:1fr 1fr}}
+.stat{background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:14px}
+.stat span{font-size:12.5px;color:var(--mute);font-weight:600}
+.stat b{display:block;font-size:30px;font-weight:800;line-height:1.1}
+.ev{border-top:1px solid var(--line)}
+.ev:first-child{border-top:0}
+.ev summary{list-style:none;display:grid;grid-template-columns:110px 1fr auto;gap:14px;align-items:center;padding:12px 0;cursor:pointer}
+.ev summary::-webkit-details-marker{display:none}
+.ev summary img{width:110px;height:66px;object-fit:cover;border-radius:12px;background:#000}
+.ev b{display:block;font-size:15px}.ev small{color:var(--mute);font-size:13px}
+@media(max-width:520px){.ev summary{grid-template-columns:88px 1fr}.ev summary img{width:88px;height:56px}.ev .tag{grid-column:2;justify-self:start}}
+.tag{font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;white-space:nowrap}
+.t-pendiente{background:rgba(250,204,21,.16);color:var(--mid)}.t-confirmado{background:var(--red);color:#fff}.t-descartado{background:rgba(255,255,255,.07);color:var(--mute)}
+.strip{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:0 0 14px}
+.strip figure{margin:0}.strip img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:8px;display:block;background:#000}
+.strip figcaption{font-size:11px;color:var(--dim);text-align:center;margin-top:3px;font-weight:600}
+.emptyh{color:var(--mute);padding:26px 0;text-align:center;margin:0}
+.ct{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;padding:12px 0;border-top:1px solid var(--line)}
+.ct:first-of-type{border-top:0}
+.av{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-weight:800;flex:none;background:rgba(255,255,255,.08)}
+.av.e{background:rgba(255,61,46,.16);color:#ff8a7e}
+.ct div{flex:1 1 150px}.ct b{display:block;font-size:15px}.ct small{color:var(--mute);font-variant-numeric:tabular-nums}
+.ct .btn,.ct button{min-height:40px;padding:6px 12px;font-size:13.5px;border-radius:12px}
+.wa{background:#1fa855;border-color:#1fa855;color:#fff}
+/* forms */
+label{display:block;margin:14px 0 6px;font-weight:700;font-size:14.5px}
+label .val{float:right;color:var(--mute);font-weight:600}
+input[type=text],input[type=password],input[type=number],input[type=tel],input[type=search]{width:100%;font:16px "Plus Jakarta Sans",system-ui,sans-serif;padding:11px 13px;min-height:48px;border-radius:14px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--brand);min-height:30px}
+.sw{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 0;border-top:1px solid var(--line);font-weight:600;margin:0;font-size:15px}
+.sw small{display:block;color:var(--mute);font-weight:500;font-size:13px}
+.sw input{appearance:none;-webkit-appearance:none;width:50px;height:30px;border-radius:99px;background:#2b3833;position:relative;cursor:pointer;flex:none;transition:background .2s}
+.sw input::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.sw input:checked{background:var(--ok)}.sw input:checked::after{left:23px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;background:rgba(0,0,0,.35);border-radius:16px;border:1px solid var(--line)}
+.seg button{border:0;background:transparent;min-height:52px;flex-direction:column;gap:0;font-size:14px;border-radius:12px}
+.seg button small{font-size:11.5px;color:var(--mute);font-weight:500}
+.seg button[aria-pressed=true]{background:rgba(255,255,255,.12);color:var(--ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.row>*{flex:1 1 auto}
+.zl{display:flex;align-items:center;gap:10px;padding:8px 0}
+.zl i{width:14px;height:14px;border-radius:4px;flex:none}
+.zl input{min-height:42px!important}
+.zl button{min-height:42px;padding:6px 12px}
+ol.help{padding-left:20px}ol.help li{margin:5px 0}
+code{background:rgba(0,0,0,.4);padding:1px 6px;border-radius:6px;overflow-wrap:anywhere}
+.res button{width:100%;justify-content:flex-start;margin-top:6px;min-height:42px}
+/* tabs */
+.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:9;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:6px;width:min(560px,calc(100% - 20px));background:rgba(12,24,20,.82);backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);border:1px solid rgba(255,255,255,.1);border-radius:24px;box-shadow:0 16px 40px rgba(0,0,0,.55)}
+.tabs button{flex-direction:column;gap:3px;font-size:11.5px;padding:7px 2px;border:0;background:transparent;color:var(--dim);min-height:54px;border-radius:18px;position:relative}
+.tabs button svg{width:23px;height:23px}
+.tabs button[aria-current=page]{background:rgba(255,255,255,.09);color:var(--ink)}
+.tabs button[aria-current=page] svg{color:var(--brand)}
+.badge{position:absolute;top:4px;left:calc(50% + 6px);background:var(--brand);color:#fff;font-size:10.5px;font-weight:800;border-radius:99px;padding:0 6px;line-height:17px}
+/* alert sheet */
+.alert{position:fixed;inset:0;z-index:30;background:rgba(20,3,1,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:grid;place-items:center;padding:14px}
+.sheet{width:min(620px,100%);max-height:100%;overflow:auto;background:linear-gradient(180deg,#1b0f0c,#0d0908);border:1px solid rgba(255,61,46,.6);border-radius:26px;padding:20px;box-shadow:0 0 0 8px rgba(255,61,46,.12),0 0 80px rgba(255,61,46,.25)}
+.sheet h2{color:#ff6b5e;font-size:28px;font-weight:800;line-height:1.05}
+.sheet .sub{margin-bottom:14px}
+.sheet .main{width:100%;border-radius:16px;display:block;margin-bottom:10px}
+.wind{display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:14px;margin-bottom:14px}
+.wind svg{width:34px;height:34px;flex:none}
+.act{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.act button{min-height:56px;font-size:16px}
+.proto{list-style:none;padding:0;margin:0 0 14px}
+.proto li{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+.proto li:first-child{border-top:0}
+.proto input{width:24px;height:24px;accent-color:var(--ok);flex:none;margin-top:2px}
+.proto b{display:block}.proto small{color:var(--mute)}
+.proto .row{margin-top:8px}
+/* dim + toast */
+.dim{position:fixed;inset:0;z-index:25;background:#000;display:grid;place-items:center;text-align:center;color:#3a4a43;cursor:pointer}
+.dim b{display:block;font-size:22px;color:#4d6158}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);opacity:0;z-index:40;background:#f2f6f3;color:#06120f;font-weight:700;font-size:14px;padding:11px 18px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.5);transition:all .3s;pointer-events:none;max-width:calc(100% - 28px);text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="bgfx"></div>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6a45"/><stop offset="1" stop-color="#d42a20"/></linearGradient></defs><path d="M24 3 L42 9 V23 C42 34 34 41 24 45 C14 41 6 34 6 23 V9 Z" fill="url(#lg)"/><path d="M12 33 L20 22 L24 27 L29 19 L37 33Z" fill="#fff"/><path d="M29 8 C26 12 31 13 29 17 C33 15 33 11 29 8Z" fill="#ffd28a"/></svg>
+    <div><b>Smart TMT</b><span>Vigía de incendios</span></div>
+  </div>
+  <div class="chips"><span class="chip" id="cBat" hidden></span><span class="chip" id="cClock"></span></div>
+</header>
+
+<main>
+<!-- ============ INICIO ============ -->
+<section id="v-home">
+  <div class="hero" id="hero" data-l="off">
+    <svg class="ridge" viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true"><path d="M0 300 L0 190 L140 120 L260 170 L420 70 L560 150 L700 95 L860 175 L1000 110 L1200 160 L1200 300Z" fill="#0f2a20" opacity=".7"/><path d="M0 300 L0 230 L180 180 L330 220 L520 150 L700 215 L880 170 L1050 220 L1200 195 L1200 300Z" fill="#0a1f17"/></svg>
+    <div class="gauge">
+      <svg viewBox="0 0 220 220" aria-hidden="true">
+        <defs><linearGradient id="gg" gradientUnits="userSpaceOnUse" x1="25" y1="0" x2="195" y2="0"><stop offset="0" stop-color="#34d399"/><stop offset=".4" stop-color="#facc15"/><stop offset=".7" stop-color="#fb923c"/><stop offset="1" stop-color="#ff3d2e"/></linearGradient>
+        <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+        <path d="M46.36 173.64 A90 90 0 1 1 173.64 173.64" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="16" stroke-linecap="round" pathLength="100"/>
+        <path id="gArc" d="M46.36 173.64 A90 90 0 1 1 173.64 173.64" fill="none" stroke="url(#gg)" stroke-width="16" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" filter="url(#glow)"/>
+        <g id="gTicks"></g>
+      </svg>
+      <div class="gv"><b class="num" id="gNum">—</b><span id="gLbl">índice de riesgo</span></div>
+    </div>
+    <div>
+      <span class="lvl"><i></i><span id="hLvl">En reposo</span></span>
+      <h1 id="hT">Vigilancia detenida</h1>
+      <p id="hD">Inicia la cámara apuntando a la montaña, o mira la demostración para ver el sistema completo.</p>
+      <div class="trio">
+        <div class="tri"><span>Cámara</span><b class="num" id="tCam">—</b><small id="tCamS">sin señal</small></div>
+        <div class="tri"><span>Clima</span><b id="tWx">—</b><small id="tWxS">sin ubicación</small></div>
+        <div class="tri"><span>Viento</span><b class="num" id="tWind">—</b><small id="tWindS">—</small></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="g2">
+    <div class="grid">
+      <div class="card">
+        <div class="stage" id="stage" aria-label="Vista en vivo de la montaña">
+          <video id="vid" playsinline muted hidden></video>
+          <img id="img" alt="Imagen de prueba" hidden>
+          <canvas id="demo" width="640" height="360" hidden></canvas>
+          <canvas id="ov"></canvas>
+          <div class="scan" id="scan" hidden></div>
+          <div class="empty" id="empty">
+            <div>
+              <svg viewBox="0 0 460 170" aria-hidden="true"><defs><linearGradient id="e1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f6b4a"/><stop offset="1" stop-color="#0d2419"/></linearGradient></defs>
+                <path d="M0 170 L70 90 L120 118 L190 46 L250 94 L300 64 L370 118 L460 78 L460 170Z" fill="#183a2a"/>
+                <path d="M0 170 L110 110 L170 130 L250 82 L330 134 L400 116 L460 138 L460 170Z" fill="url(#e1)"/>
+                <path d="M262 90 C248 68 276 58 266 36 C286 50 278 64 294 52" stroke="#a5d8ff" stroke-width="7" fill="none" stroke-linecap="round" opacity=".6"/>
+                <circle cx="262" cy="96" r="8" fill="#ff7a1a"/><circle cx="262" cy="96" r="16" fill="#ff7a1a" opacity=".25"/>
+                <rect x="118" y="20" width="252" height="134" rx="10" fill="none" stroke="#facc15" stroke-width="2.5" stroke-dasharray="10 8"/></svg>
+              <p>Cámara apagada. Tu montaña aparecerá aquí.</p>
+            </div>
+          </div>
+          <i class="corner c1"></i><i class="corner c2"></i><i class="corner c3"></i><i class="corner c4"></i>
+          <div class="hud" id="hud" hidden><span class="hc rec" id="hSrc">EN VIVO</span><span class="hc num" id="hTime"></span><span class="hc" id="hMode"></span><span class="hc" id="hZones"></span></div>
+          <div class="hint" id="hint" hidden>Arrastra sobre la ladera para crear una zona</div>
+        </div>
+        <div class="ctrl">
+          <button class="primary" id="bCam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg><span id="bCamT">Iniciar vigilancia</span></button>
+          <button id="bDemo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>Demo</button>
+          <label class="btn" for="file" style="margin:0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>Video</label>
+          <input type="file" id="file" accept="image/*,video/*" hidden>
+          <button id="bZone" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"><rect x="4" y="5" width="16" height="14" rx="2"/></svg>Zona</button>
+          <button id="bDim"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z"/></svg>Oscuro</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="ch"><h2>Señal en vivo · 2 minutos</h2>
+          <div class="legend"><span><i style="background:var(--smoke)"></i>Humo</span><span><i style="background:var(--fire)"></i>Fuego</span><span><i style="background:rgba(255,255,255,.6)"></i>Umbral</span></div></div>
+        <div class="fig"><svg id="chart" role="img" aria-label="Señal de humo y fuego frente al umbral"></svg></div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="ch"><h2>Detección</h2><span class="tag t-descartado" id="zBest">—</span></div>
+        <div class="sig">
+          <div class="sg"><span>Humo</span><div class="track"><i id="bS"></i></div><span class="v" id="vS">—</span></div>
+          <div class="sg"><span>Fuego</span><div class="track"><i id="bF"></i></div><span class="v" id="vF">—</span></div>
+          <div class="sg"><span>Persistencia</span><div class="track"><i id="bP"></i></div><span class="v" id="vP">—</span></div>
+        </div>
+        <p class="help">La marca blanca es el umbral. Solo se alerta si la señal lo supera de forma sostenida.</p>
+      </div>
+
+      <div class="card" id="setupCard">
+        <div class="setup">
+          <div class="ring"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="7"/><circle id="sRing" cx="32" cy="32" r="27" fill="none" stroke="#34d399" stroke-width="7" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 32 32)"/></svg><b id="sNum">0/6</b></div>
+          <div><h2>Puesta en marcha</h2><p class="sub">Completa estos pasos para una vigilancia confiable.</p></div>
+        </div>
+        <ul class="steps" id="steps"></ul>
+      </div>
+
+      <div class="card">
+        <div class="ch"><h2>Hoy</h2><span class="sub" id="todayDate"></span></div>
+        <div class="stats" style="grid-template-columns:1fr 1fr;margin:0">
+          <div class="stat"><span>Tiempo vigilado</span><b class="num" id="kT">0 min</b></div>
+          <div class="stat"><span>Alertas</span><b class="num" id="kA">0</b></div>
+          <div class="stat"><span>Riesgo máximo</span><b class="num" id="kMax">—</b></div>
+          <div class="stat"><span>Precisión</span><b class="num" id="kP">—</b></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CLIMA ============ -->
+<section id="v-wx" hidden>
+  <div class="card" id="wxNo">
+    <h2>Riesgo meteorológico de incendio</h2>
+    <p class="sub">Con tu ubicación calculo el riesgo de propagación según temperatura, humedad, viento y días sin lluvia, y ajusto la sensibilidad cuando las condiciones son peligrosas.</p>
+    <div class="row"><button class="primary" id="bGeo2">Usar mi ubicación</button><button id="bGoLoc">Buscar mi municipio</button></div>
+  </div>
+  <div id="wxYes" hidden>
+    <div class="wx">
+      <div class="card">
+        <div class="ch"><div><h2 id="wxPlace">—</h2><p class="sub" id="wxUpd">—</p></div><button id="bWxRef">Actualizar</button></div>
+        <div class="wbig"><b class="num" id="wxIdx">—</b><div><span class="lvl" id="wxLvlWrap" style="--lv:var(--ok)"><i></i><span id="wxLvl">—</span></span><p class="sub" style="margin-top:6px">Índice estimado de riesgo de incendio (0–100)</p></div></div>
+        <div class="wgrid">
+          <div class="wc"><span>Temperatura</span><b class="num" id="wxT">—</b></div>
+          <div class="wc"><span>Humedad</span><b class="num" id="wxH">—</b></div>
+          <div class="wc"><span>Días sin lluvia</span><b class="num" id="wxD">—</b></div>
+          <div class="wc"><span>Lluvia últimos 7 días</span><b class="num" id="wxR">—</b></div>
+        </div>
+        <div class="scale"><span style="background:rgba(52,211,153,.18);color:#6ee7b7">0–24 Bajo</span><span style="background:rgba(250,204,21,.18);color:#fde047">25–49 Moderado</span><span style="background:rgba(251,146,60,.2);color:#fdba74">50–74 Alto</span><span style="background:rgba(255,61,46,.22);color:#ff8a7e">75–100 Extremo</span></div>
+      </div>
+      <div class="card">
+        <div class="ch"><h2>Viento</h2><span class="sub num" id="wxG">—</span></div>
+        <svg class="compass" viewBox="0 0 150 150" aria-label="Brújula de viento">
+          <circle cx="75" cy="75" r="66" fill="rgba(0,0,0,.3)" stroke="rgba(255,255,255,.12)"/>
+          <g font-size="13" font-weight="800" fill="#a3b5ac" text-anchor="middle" font-family="Plus Jakarta Sans,system-ui,sans-serif"><text x="75" y="24">N</text><text x="131" y="80">E</text><text x="75" y="137">S</text><text x="19" y="80">O</text></g>
+          <g id="wArrow" style="transition:transform .8s;transform-origin:75px 75px"><path d="M75 30 L86 70 L75 64 L64 70Z" fill="#ff7a1a"/><path d="M75 120 L82 80 L75 86 L68 80Z" fill="rgba(255,255,255,.35)"/></g>
+          <circle cx="75" cy="75" r="5" fill="#f2f6f3"/>
+        </svg>
+        <p class="sub" style="text-align:center" id="wxWindTxt">—</p>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div class="ch"><h2>Pronóstico de riesgo · próximas 24 h</h2><span class="sub" id="fcMax">—</span></div>
+      <div class="fcast" id="fcast"></div>
+      <div class="fx"><span>Ahora</span><span>+6 h</span><span>+12 h</span><span>+18 h</span><span>+24 h</span></div>
+      <p class="help">Estimación orientativa con datos de Open-Meteo. No reemplaza los boletines oficiales del IDEAM ni de la autoridad ambiental.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ALERTAS ============ -->
+<section id="v-hist" hidden>
+  <div class="stats">
+    <div class="stat"><span>Total alertas</span><b class="num" id="xT">0</b></div>
+    <div class="stat"><span>Confirmadas</span><b class="num" id="xC">0</b></div>
+    <div class="stat"><span>Falsas alarmas</span><b class="num" id="xF">0</b></div>
+    <div class="stat"><span>Pendientes</span><b class="num" id="xP">0</b></div>
+  </div>
+  <div class="card" style="margin-bottom:16px">
+    <div class="ch"><h2>Bitácora de riesgo · 24 horas</h2><div class="legend"><span><i style="background:var(--amb)"></i>Riesgo</span><span><i style="background:var(--red);height:10px;width:4px"></i>Alerta</span></div></div>
+    <div class="fig" style="height:170px"><svg id="chart24" role="img" aria-label="Riesgo por minuto en las últimas 24 horas"></svg></div>
+  </div>
+  <div class="card">
+    <div class="ch"><h2>Historial de alertas</h2><button id="bClear" class="ghost">Borrar historial</button></div>
+    <div id="list"></div>
+  </div>
+</section>
+
+<!-- ============ CONTACTOS ============ -->
+<section id="v-ct" hidden>
+  <div class="g2 eq">
+    <div class="card">
+      <h2>Emergencias · Colombia</h2>
+      <p class="sub">Toca para llamar. Ante un incendio, primero los bomberos.</p>
+      <div id="emerg" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <h2>Mi red de aviso</h2>
+      <p class="sub">Vecinos y familiares a quienes avisar por WhatsApp con un toque.</p>
+      <div id="contacts" style="margin-top:8px"></div>
+      <label for="cName">Nombre</label><input type="text" id="cName" placeholder="Ej. Vecino finca La Esperanza" autocomplete="off">
+      <label for="cPhone">Celular</label><input type="tel" id="cPhone" placeholder="300 123 4567" autocomplete="off">
+      <div class="row"><button class="primary" id="bAddC">Agregar contacto</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ AJUSTES ============ -->
+<section id="v-set" hidden>
+  <div class="g2 eq">
+    <div class="grid">
+      <div class="card">
+        <h2>Perfil de detección</h2>
+        <div class="seg" style="margin-top:12px" id="seg">
+          <button data-p="con" aria-pressed="false">Conservador<small>menos avisos</small></button>
+          <button data-p="eq" aria-pressed="false">Equilibrado<small>recomendado</small></button>
+          <button data-p="sen" aria-pressed="false">Sensible<small>avisa antes</small></button>
+        </div>
+        <label for="sens">Sensibilidad <span class="val" id="sensV"></span></label>
+        <input type="range" id="sens" min="1" max="10" data-k="sens">
+        <label for="persist">Persistencia antes de alertar <span class="val" id="persV"></span></label>
+        <input type="range" id="persist" min="3" max="60" data-k="persist">
+        <label for="cool">Minutos entre alertas</label>
+        <input type="number" id="cool" min="1" max="120" data-k="cool">
+        <div style="margin-top:10px">
+          <label class="sw"><span>Sensibilidad adaptativa<small>Sube si el clima está en riesgo alto o extremo</small></span><input type="checkbox" data-k="adaptive"></label>
+          <label class="sw"><span>Pausar humo con neblina<small>Evita confundir nubes bajas con humo</small></span><input type="checkbox" data-k="fog"></label>
+          <label class="sw"><span>Alarma sonora</span><input type="checkbox" data-k="sound"></label>
+          <label class="sw"><span>Vibración</span><input type="checkbox" data-k="vib"></label>
+          <label class="sw"><span>Notificación del navegador</span><input type="checkbox" data-k="notif"></label>
+        </div>
+        <div class="row"><button id="bTestAlarm">Probar alarma</button></div>
+      </div>
+      <div class="card">
+        <div class="ch"><h2>Zonas vigiladas</h2><button id="bNewZone">Nueva zona</button></div>
+        <p class="sub">Hasta 3 zonas con nombre. Sin zonas se vigila toda la imagen.</p>
+        <div id="zones" style="margin-top:8px"></div>
+      </div>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <h2>Ubicación del puesto</h2>
+        <p class="sub" id="locNow">Sin ubicación.</p>
+        <label for="place">Nombre del lugar vigilado</label>
+        <input type="text" id="place" data-k="place">
+        <label for="locQ">Buscar municipio o vereda</label>
+        <input type="search" id="locQ" placeholder="Ej. La Calera">
+        <div class="res" id="locRes"></div>
+        <div class="row"><button id="bLocSearch">Buscar</button><button id="bGeo">Usar GPS</button></div>
+      </div>
+      <div class="card">
+        <h2>Alertas por Telegram</h2>
+        <ol class="help">
+          <li>En Telegram abre <b>@BotFather</b>, envía <code>/newbot</code> y copia el token.</li>
+          <li>Escríbele al bot, o agrégalo al grupo de vecinos y escribe allí.</li>
+          <li>Pega el token y pulsa <b>Detectar chat</b>.</li>
+        </ol>
+        <label for="tgToken">Token del bot</label>
+        <input type="password" id="tgToken" data-k="tgToken" autocomplete="off" placeholder="123456:ABC…">
+        <label for="tgChat">ID del chat o grupo</label>
+        <input type="text" id="tgChat" data-k="tgChat" placeholder="Se completa con Detectar chat">
+        <div class="row"><button id="bDetect">Detectar chat</button><button id="bTest">Enviar prueba</button></div>
+        <p class="help" id="tgMsg">Nada se envía si no configuras el bot.</p>
+      </div>
+      <div class="card">
+        <h2>Datos</h2>
+        <p class="sub">Todo se guarda solo en este celular.</p>
+        <div class="row"><button id="bReset" class="ghost">Borrar todos los datos</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<nav class="tabs" aria-label="Secciones">
+  <button data-v="home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21a9 9 0 1 1 9-9"/><path d="M12 12l5-3"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>Monitor</button>
+  <button data-v="wx"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/></svg>Clima</button>
+  <button data-v="hist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/></svg>Alertas<span class="badge" id="badge" hidden></span></button>
+  <button data-v="ct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.8 2.7 2.6 3 5.2"/></svg>Contactos</button>
+  <button data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>Ajustes</button>
+</nav>
+
+<div class="alert" id="alert" hidden role="alertdialog" aria-labelledby="aT">
+  <div class="sheet">
+    <div id="aStep1">
+      <h2 id="aT">Posible incendio</h2>
+      <p class="sub" id="aI"></p>
+      <img class="main" id="aImg" alt="Captura del momento de la alerta">
+      <div class="strip" id="aSeq"></div>
+      <div class="wind" id="aWind" hidden></div>
+      <div class="act"><button class="danger" id="bYes">Es un incendio</button><button id="bNo">Falsa alarma</button></div>
+    </div>
+    <div id="aStep2" hidden>
+      <h2>Protocolo de emergencia</h2>
+      <p class="sub">Sigue los pasos en orden. Marca cada uno al completarlo.</p>
+      <ul class="proto" id="proto"></ul>
+      <button id="bBack" style="width:100%">Volver al monitor</button>
+    </div>
+  </div>
+</div>
+<div class="dim" id="dim" hidden><div><b>Vigilando</b><span id="dimTxt">Toca para volver</span></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const vid=$('vid'),img=$('img'),demo=$('demo'),ov=$('ov'),stage=$('stage');
+const W=160,H=120,N=W*H;
+const work=document.createElement('canvas');work.width=W;work.height=H;
+const wctx=work.getContext('2d',{willReadFrequently:true});
+const ZC=['#facc15','#22d3ee','#c084fc'];
+const PRESETS={con:{sens:4,persist:20},eq:{sens:6,persist:10},sen:{sens:8,persist:6}};
+const S={preset:'eq',sens:6,persist:10,cool:10,fog:true,sound:true,vib:true,notif:false,adaptive:true,tgToken:'',tgChat:'',place:'Montaña frente a mi casa',lat:null,lon:null,locName:''};
+let zones=[],events=[],contacts=[],riskLog=[],watchSec=0,flags={cam:false,tested:false},wx=null;
+const KEY='tmtVigiaPro';
+try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');
+  ({zones=[],events=[],contacts=[],riskLog=[],watchSec=0,flags={cam:false,tested:false},wx=null}=s);
+  Object.assign(S,s.S||{});}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,zones,events:events.slice(0,20),contacts,riskLog:riskLog.slice(-1440),watchSec,flags,wx}))}catch(e){}};
+
+let src=null,timer=null,bg=null,prevL=null,mask=null;const fAge=new Uint16Array(N),flick=new Float32Array(N);
+let frames=0,streak=0,lastAlert=0,stream=null,wake=null,alertOpen=false,editing=false,drag=null,current=null,coords=null,actx=null,beepT=null,demoRaf=0,demoStart=0,camRisk=0,minuteMax=0,seq=[],bestZone='';
+const series=[];
+const fmt=(v,d)=>v.toLocaleString('es-CO',{minimumFractionDigits:d,maximumFractionDigits:d});
+const hhmm=t=>new Date(t).toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let toastT;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),3200)}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const level=r=>r==null?'off':r<25?'ok':r<50?'mid':r<75?'hi':'red';
+const LVLN={off:'En reposo',ok:'Bajo',mid:'Moderado',hi:'Alto',red:'Extremo'};
+const CARD=['norte','noreste','este','sureste','sur','suroeste','oeste','noroeste'];
+const card=d=>CARD[Math.round(((d%360)+360)%360/45)%8];
+const effSens=()=>clamp(S.sens+(S.adaptive&&wx&&wx.idx>=50?1:0)+(S.adaptive&&wx&&wx.idx>=75?1:0),1,10);
+const thr=()=>{const s=effSens();return{f:(12-s)*.007,s:(12-s)*.3}};
+const activeZones=()=>zones.length?zones:[{name:'Toda la imagen',x:0,y:0,w:1,h:1}];
+
+/* ---------------- gauge ---------------- */
+(()=>{let g='';for(let i=0;i<=10;i++){const a=(135+i*27)*Math.PI/180,r1=108,r2=i%5?104:100;g+=`<line x1="${110+r1*Math.cos(a)}" y1="${110+r1*Math.sin(a)}" x2="${110+r2*Math.cos(a)}" y2="${110+r2*Math.sin(a)}" stroke="rgba(255,255,255,.25)" stroke-width="2"/>`}$('gTicks').innerHTML=g})();
+function setHero(val,lvl,title,desc,lbl){
+  $('hero').dataset.l=lvl;$('gArc').setAttribute('stroke-dasharray',(val==null?0:clamp(val,0,100))+' 100');
+  $('gNum').textContent=val==null?'—':Math.round(val);$('gLbl').textContent=lbl||'índice de riesgo';
+  $('hLvl').textContent=lvl==='red'&&alertOpen?'Alerta activa':LVLN[lvl];$('hT').textContent=title;$('hD').textContent=desc;
+}
+function idleHero(){
+  if(wx)setHero(wx.idx,level(wx.idx),'Vigilancia detenida','Riesgo meteorológico '+LVLN[level(wx.idx)].toLowerCase()+' en '+(S.locName||'tu zona')+'. Inicia la cámara para vigilar la montaña.','riesgo por clima');
+  else setHero(null,'off','Vigilancia detenida','Inicia la cámara apuntando a la montaña, o mira la demostración para ver el sistema completo.');
+}
+
+/* ---------------- settings ---------------- */
+function showVals(){const e=effSens();$('sensV').textContent=S.sens+' / 10'+(e!==S.sens?' · activa '+e:'');$('persV').textContent=S.persist+' s';
+  document.querySelectorAll('#seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.p===S.preset)))}
+function bindInputs(){document.querySelectorAll('[data-k]').forEach(el=>{const k=el.dataset.k;if(el.type==='checkbox')el.checked=!!S[k];else el.value=S[k]})}
+document.querySelectorAll('[data-k]').forEach(el=>{
+  const k=el.dataset.k;
+  const upd=()=>{S[k]=el.type==='checkbox'?el.checked:(el.type==='range'||el.type==='number')?Math.max(+el.min||0,+el.value||0):el.value.trim();
+    if(k==='sens'||k==='persist'){const p=Object.entries(PRESETS).find(([,v])=>v.sens===S.sens&&v.persist===S.persist);S.preset=p?p[0]:''}
+    save();showVals();renderSetup();
+    if(k==='notif'&&S.notif&&'Notification' in window&&Notification.permission==='default')Notification.requestPermission()};
+  el.addEventListener('change',upd);if(el.type!=='checkbox')el.addEventListener('input',upd);
+});
+document.querySelectorAll('#seg button').forEach(b=>b.addEventListener('click',()=>{Object.assign(S,PRESETS[b.dataset.p]);S.preset=b.dataset.p;bindInputs();save();showVals();toast('Perfil '+b.textContent.replace(/(menos|recomendado|avisa).*/,'').trim()+' aplicado')}));
+bindInputs();showVals();
+
+/* ---------------- tabs ---------------- */
+function go(v){document.querySelectorAll('.tabs button').forEach(x=>x.toggleAttribute('aria-current',x.dataset.v===v));
+  document.querySelectorAll('.tabs button[aria-current]').forEach(x=>x.setAttribute('aria-current','page'));
+  ['home','wx','hist','ct','set'].forEach(x=>$('v-'+x).hidden=x!==v);window.scrollTo(0,0);
+  if(v==='home'){drawOv();drawChart()}if(v==='hist'){renderList();drawChart24()}if(v==='wx')renderWx();}
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.v)));
+
+/* ---------------- clock, battery, wake ---------------- */
+function clock(){const n=new Date();$('cClock').textContent=n.toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'});$('hTime').textContent=n.toLocaleTimeString('es-CO');
+  $('todayDate').textContent=n.toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long'})}
+setInterval(clock,1000);clock();
+let bat=null,batWarned=false;
+if(navigator.getBattery)navigator.getBattery().then(b=>{bat=b;const u=()=>{const c=$('cBat');c.hidden=false;const p=Math.round(b.level*100);
+  c.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="18" height="10" rx="2"/><path d="M22 11v2"/>'+(b.charging?'<path d="M11 8l-3 4h4l-3 4" stroke-width="1.8"/>':'')+'</svg>'+p+' %';
+  const warn=timer&&!b.charging;c.classList.toggle('warn',!!warn);
+  if(warn&&!batWarned){batWarned=true;toast('El celular no está cargando. Conéctalo para vigilar sin interrupciones.')}if(b.charging)batWarned=false};
+  u();b.addEventListener('levelchange',u);b.addEventListener('chargingchange',u);bat.u=u}).catch(()=>{});
+async function requestWake(){try{if(navigator.wakeLock)wake=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&timer)requestWake()});
+function unlockAudio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}}
+function beep(){if(!actx)return;const t=actx.currentTime;[0,.3,.6].forEach((o,i)=>{const g=actx.createGain(),os=actx.createOscillator();os.type='sawtooth';os.frequency.setValueAtTime(i%2?640:940,t+o);g.gain.setValueAtTime(.18,t+o);g.gain.exponentialRampToValueAtTime(.001,t+o+.26);os.connect(g).connect(actx.destination);os.start(t+o);os.stop(t+o+.28)})}
+
+/* ---------------- sources ---------------- */
+function stopStream(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+function stopDemo(){cancelAnimationFrame(demoRaf);demoRaf=0}
+function show(el){[vid,img,demo].forEach(x=>x.hidden=x!==el)}
+function dims(){return src===vid?[vid.videoWidth,vid.videoHeight]:src===img?[img.naturalWidth,img.naturalHeight]:src===demo?[640,360]:[0,0]}
+async function startCam(){
+  unlockAudio();
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('Este navegador no permite la cámara aquí. Ábrelo en Chrome o Safari.');return}
+  try{stopStream();stopDemo();
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
+    vid.removeAttribute('src');vid.srcObject=stream;vid.loop=false;show(vid);await vid.play();src=vid;flags.cam=true;save();begin('EN VIVO');
+  }catch(e){toast('No se pudo abrir la cámara ('+e.name+'). Revisa los permisos.')}
+}
+$('file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;unlockAudio();stopStream();stopDemo();const url=URL.createObjectURL(f);
+  if(f.type.startsWith('video')){vid.srcObject=null;vid.src=url;vid.loop=true;show(vid);vid.onloadeddata=()=>{vid.play();src=vid;begin('VIDEO')}}
+  else{img.onload=()=>{src=img;begin('FOTO')};img.src=url;show(img)}e.target.value=''});
+
+/* demo scene */
+const ridge=(sd,base,amp,n)=>{const p=[];for(let i=0;i<=n;i++)p.push([i/n*640,base-amp*(.55+.45*Math.sin(i*sd)+.25*Math.sin(i*sd*2.7))]);return p};
+const R1=ridge(.7,190,70,16),R2=ridge(1.3,250,60,20),R3=ridge(2.1,305,40,26);
+const trees=Array.from({length:80},(_,i)=>{const x=(i*97)%640,j=Math.floor(x/640*26);return[x,R3[j][1]+8+((i*37)%44),8+(i%5)*2]});
+function poly(c,pts,fill){c.beginPath();c.moveTo(0,360);pts.forEach(p=>c.lineTo(p[0],p[1]));c.lineTo(640,360);c.closePath();c.fillStyle=fill;c.fill()}
+function drawDemo(){
+  const c=demo.getContext('2d'),t=(performance.now()-demoStart)/1000;
+  const sky=c.createLinearGradient(0,0,0,230);sky.addColorStop(0,'#4f86c2');sky.addColorStop(1,'#a6c6e3');c.fillStyle=sky;c.fillRect(0,0,640,360);
+  poly(c,R1,'#4d7a66');poly(c,R2,'#335f42');poly(c,R3,'#22482d');
+  c.fillStyle='#183a22';trees.forEach(([x,y,s])=>{c.beginPath();c.moveTo(x,y-s*1.6);c.lineTo(x-s*.7,y);c.lineTo(x+s*.7,y);c.fill()});
+  const ox=402,oy=258;
+  if(t>5){const k=Math.min(70,Math.floor((t-5)/.22));for(let i=0;i<k;i++){const p=t-5-i*.22;if(p<0)continue;const y=oy-p*13,x=ox+Math.sin(p*.7+i)*p*2.2+p*5,r=7+p*2.6,a=Math.max(0,.5-p*.022);c.fillStyle='rgba(208,208,212,'+a+')';c.beginPath();c.arc(x,y,r,0,7);c.fill()}}
+  if(t>14){const g=Math.min(1,(t-14)/8);for(let i=0;i<7;i++){const fx=ox-18+i*6+Math.sin(t*9+i)*3,h=(14+Math.random()*18)*(.5+g),w=7+Math.random()*5;c.fillStyle=i%2?'rgb(255,150,40)':'rgb(255,200,70)';c.beginPath();c.ellipse(fx,oy-h/2+4,w,h/2,0,0,7);c.fill()}}
+  demoRaf=requestAnimationFrame(drawDemo);
+}
+function startDemo(){unlockAudio();stopStream();vid.pause();stopDemo();demoStart=performance.now();show(demo);src=demo;drawDemo();begin('DEMO');toast('Demostración: humo a los 5 s, llamas a los 14 s')}
+
+/* ---------------- engine ---------------- */
+function begin(label){
+  const [w,h]=dims();if(w&&h)stage.style.aspectRatio=w+'/'+h;
+  bg=null;prevL=null;fAge.fill(0);flick.fill(0);frames=0;streak=0;series.length=0;seq=[];
+  $('empty').hidden=true;$('hud').hidden=false;$('scan').hidden=false;$('hSrc').textContent=label;
+  $('bCam').classList.add('on');$('bCamT').textContent='Detener vigilancia';
+  clearInterval(timer);timer=setInterval(tick,1000);requestWake();bat&&bat.u&&bat.u();
+  setHero(0,'ok','Calibrando','Aprendiendo cómo se ve la montaña en este momento…','riesgo cámara');
+  if(S.notif&&'Notification' in window&&Notification.permission==='default')Notification.requestPermission();
+  drawOv();renderSetup();
+}
+function stop(){
+  clearInterval(timer);timer=null;stopStream();stopDemo();vid.pause();src=null;mask=null;camRisk=0;
+  $('hud').hidden=true;$('scan').hidden=true;$('empty').hidden=false;[vid,img,demo].forEach(x=>x.hidden=true);
+  $('bCam').classList.remove('on');$('bCamT').textContent='Iniciar vigilancia';
+  ['vS','vF','vP'].forEach(i=>$(i).textContent='—');['bS','bF','bP'].forEach(i=>$(i).style.width='0');$('tCam').textContent='—';$('tCamS').textContent='sin señal';$('zBest').textContent='—';
+  try{wake&&wake.release()}catch(e){}idleHero();drawOv();save();bat&&bat.u&&bat.u();
+}
+function analyze(){
+  wctx.drawImage(src,0,0,W,H);
+  const d=wctx.getImageData(0,0,W,H).data;
+  const L=new Float32Array(N);let sl=0,sb=0;
+  for(let i=0;i<N;i++){const p=i*4;L[i]=.299*d[p]+.587*d[p+1]+.114*d[p+2];sl+=L[i]}
+  if(!bg){bg=L.slice();prevL=L.slice()}
+  for(let i=0;i<N;i++)sb+=bg[i];
+  const shift=(sl-sb)/N,meanL=sl/N,night=meanL<45,still=src===img,ready=frames>=5;
+  const raw=new Uint8Array(N),grey=new Uint8Array(N);
+  for(let i=0;i<N;i++){const p=i*4,r=d[p],g=d[p+1],b=d[p+2],l=L[i],mx=Math.max(r,g,b),mn=Math.min(r,g,b);
+    flick[i]=flick[i]*.8+Math.abs(l-prevL[i])*.2;
+    let isF=night?(l>190&&r>=g&&g>b&&r-b>40):(r>170&&r>g*1.12&&g>b*1.05&&r-b>70&&g>70);
+    fAge[i]=isF?Math.min(65000,fAge[i]+1):0;
+    if(isF&&!still&&fAge[i]>60&&flick[i]<3)isF=false;
+    const gr=mx-mn<30&&l>95&&l<235;grey[i]=gr?1:0;
+    raw[i]=isF?1:(!night&&gr&&(still||(ready&&l-bg[i]-shift>10)))?2:0}
+  const m=new Uint8Array(N);
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x,v=raw[i];if(!v)continue;const nb=(raw[i-1]===v)+(raw[i+1]===v)+(raw[i-W]===v)+(raw[i+W]===v);if(nb>=(v===1?1:2))m[i]=v}
+  for(let i=0;i<N;i++)bg[i]=m[i]?bg[i]*.995+L[i]*.005:bg[i]*.94+L[i]*.06;
+  prevL=L;mask=m;
+  return activeZones().map((z,zi)=>{const x0=Math.floor(z.x*W),y0=Math.floor(z.y*H),x1=Math.min(W,Math.ceil((z.x+z.w)*W)),y1=Math.min(H,Math.ceil((z.y+z.h)*H));
+    let f=0,s=0,g=0,n=0;for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=y*W+x;n++;g+=grey[i];if(m[i]===1)f++;else if(m[i]===2)s++}
+    n=Math.max(1,n);return{name:z.name,zi,fp:f/n*100,sp:s/n*100,gp:g/n*100,night}});
+}
+function tick(){
+  if(!src||alertOpen)return;const [w]=dims();if(!w)return;
+  const res=analyze();frames++;watchSec++;if(watchSec%30===0)save();
+  const T=thr(),need=S.persist;
+  let best=null;for(const r of res){r.fog=S.fog&&r.gp>65;r.rf=r.fp/T.f;r.rs=(r.fog||r.night)?0:r.sp/T.s;r.sc=Math.max(r.rf,r.rs);if(!best||r.sc>best.sc)best=r}
+  const hot=best.sc>1;streak=hot?streak+1:Math.max(0,streak-1);
+  series.push({f:best.rf,s:best.rs});if(series.length>120)series.shift();
+  camRisk=Math.round(Math.min(100,Math.min(1.25,best.sc)*32+Math.min(1,streak/need)*60+(wx&&hot?wx.idx*.08:0)));
+  minuteMax=Math.max(minuteMax,camRisk);
+  if(frames%2===0){seq.push(capture(200).toDataURL('image/jpeg',.6));if(seq.length>6)seq.shift()}
+  $('vS').textContent=(best.fog||best.night)?'pausa':fmt(best.sp,1)+' %';$('vF').textContent=fmt(best.fp,2)+' %';$('vP').textContent=Math.min(streak,need)+'/'+need+' s';
+  $('bS').style.width=Math.min(100,best.rs*50)+'%';$('bF').style.width=Math.min(100,best.rf*50)+'%';$('bP').style.width=Math.min(100,streak/need*100)+'%';
+  bestZone=best.name;$('zBest').textContent=best.name;
+  $('hMode').textContent=best.night?'Nocturno':best.fog?'Neblina':'Diurno';$('hZones').textContent=activeZones().length+(activeZones().length>1?' zonas':' zona');
+  $('tCam').textContent=camRisk;$('tCamS').textContent=hot?'señal en '+best.name:'sin señal';
+  const lv=level(camRisk);
+  if(frames<5&&src!==img)setHero(camRisk,'ok','Calibrando','Aprendiendo cómo se ve la montaña en este momento…','riesgo cámara');
+  else if(hot||camRisk>=35)setHero(camRisk,lv==='ok'?'mid':lv,best.rf>1?'Posibles llamas':'Posible humo','Verificando en '+best.name+' · '+Math.min(streak,need)+' de '+need+' segundos de persistencia.','riesgo cámara');
+  else setHero(camRisk,'ok','Todo en calma',best.night?'Vigilancia nocturna activa: se buscan llamas.':best.fog?'Neblina en la zona: el humo se pausa, las llamas se siguen vigilando.':'Sin humo ni fuego en '+(activeZones().length>1?'las zonas vigiladas':best.name.toLowerCase())+'.','riesgo cámara');
+  $('dimTxt').textContent='Riesgo '+camRisk+' · '+new Date().toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'})+' · toca para volver';
+  drawOv();drawChart();renderToday();
+  if(streak>=need&&Date.now()-lastAlert>S.cool*60000)trigger(best);
+}
+setInterval(()=>{if(timer){riskLog.push({t:Date.now(),r:minuteMax});minuteMax=0;const cut=Date.now()-864e5;while(riskLog.length&&riskLog[0].t<cut)riskLog.shift();save()}},60000);
+
+/* ---------------- overlay & zones ---------------- */
+function drawOv(){
+  const r=stage.getBoundingClientRect(),dpr=window.devicePixelRatio||1,cw=Math.round(r.width*dpr),ch=Math.round(r.height*dpr);
+  if(ov.width!==cw||ov.height!==ch){ov.width=cw;ov.height=ch}
+  const c=ov.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,r.width,r.height);
+  if(!src&&!editing)return;
+  const sx=r.width/W,sy=r.height/H;
+  if(mask)for(let i=0;i<N;i++){if(!mask[i])continue;c.fillStyle=mask[i]===1?'rgba(255,122,26,.92)':'rgba(165,216,255,.5)';c.fillRect((i%W)*sx,Math.floor(i/W)*sy,sx+.6,sy+.6)}
+  c.font='700 12px "Plus Jakarta Sans",sans-serif';
+  zones.forEach((z,i)=>{const X=z.x*r.width,Y=z.y*r.height,RW=z.w*r.width,RH=z.h*r.height,col=ZC[i%3];
+    c.setLineDash([9,7]);c.lineWidth=2;c.strokeStyle=col;c.strokeRect(X+1,Y+1,RW-2,RH-2);c.setLineDash([]);
+    const lb=z.name,tw=c.measureText(lb).width+14;if(RW>tw+6){c.fillStyle=col;c.beginPath();c.roundRect?c.roundRect(X+1,Y+RH-23,tw,22,[0,8,0,0]):c.rect(X+1,Y+RH-23,tw,22);c.fill();c.fillStyle='#111';c.fillText(lb,X+8,Y+RH-8)}});
+}
+new ResizeObserver(()=>{drawOv();drawChart()}).observe(stage);
+function pt(e){const r=ov.getBoundingClientRect();return{x:clamp((e.clientX-r.left)/r.width,0,1),y:clamp((e.clientY-r.top)/r.height,0,1)}}
+function setEdit(on){editing=on;stage.classList.toggle('edit',on);$('hint').hidden=!on;$('bZone').setAttribute('aria-pressed',String(on));drawOv()}
+let newZ=null;
+ov.addEventListener('pointerdown',e=>{if(!editing)return;drag=pt(e);ov.setPointerCapture(e.pointerId);if(zones.length>=3)zones.pop();newZ={name:'Zona '+(zones.length+1),x:drag.x,y:drag.y,w:0,h:0};zones.push(newZ)});
+ov.addEventListener('pointermove',e=>{if(!drag)return;const p=pt(e);Object.assign(newZ,{x:Math.min(drag.x,p.x),y:Math.min(drag.y,p.y),w:Math.abs(p.x-drag.x),h:Math.abs(p.y-drag.y)});drawOv()});
+ov.addEventListener('pointerup',()=>{if(!drag)return;drag=null;if(newZ.w<.05||newZ.h<.05){zones.pop();toast('Zona muy pequeña, intenta de nuevo')}else toast(newZ.name+' creada. Puedes renombrarla en Ajustes.');
+  newZ=null;save();bg=null;frames=0;streak=0;setEdit(false);renderZones();renderSetup()});
+function renderZones(){
+  $('zones').innerHTML=zones.length?zones.map((z,i)=>`<div class="zl"><i style="background:${ZC[i%3]}"></i><input type="text" value="${esc(z.name)}" data-zi="${i}" aria-label="Nombre de la zona ${i+1}"><button data-zd="${i}" aria-label="Eliminar zona">Quitar</button></div>`).join(''):'<p class="emptyh" style="padding:12px 0">Vigilando toda la imagen.</p>';
+  $('zones').querySelectorAll('[data-zi]').forEach(el=>el.addEventListener('input',()=>{zones[+el.dataset.zi].name=el.value.trim()||'Zona';save();drawOv()}));
+  $('zones').querySelectorAll('[data-zd]').forEach(el=>el.addEventListener('click',()=>{zones.splice(+el.dataset.zd,1);save();renderZones();renderSetup();bg=null;drawOv()}));
+}
+
+/* ---------------- charts ---------------- */
+const chart=$('chart');
+function drawChart(){
+  const w=chart.clientWidth,h=chart.clientHeight;if(!w||!h)return;
+  const pl=6,pr=6,pt_=10,pb=22,max=2,X=i=>pl+(w-pl-pr)*(i/119),Y=v=>pt_+(h-pt_-pb)*(1-Math.min(v,max)/max),off=120-series.length;
+  const pts=k=>series.map((p,i)=>X(i+off).toFixed(1)+','+Y(p[k]).toFixed(1)).join(' ');
+  let g='<defs><linearGradient id="sa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a5d8ff" stop-opacity=".35"/><stop offset="1" stop-color="#a5d8ff" stop-opacity="0"/></linearGradient><linearGradient id="fa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a1a" stop-opacity=".35"/><stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/></linearGradient></defs>';
+  for(let k=0;k<=4;k++){const y=Y(k/2);g+=`<line x1="${pl}" x2="${w-pr}" y1="${y}" y2="${y}" stroke="rgba(255,255,255,.06)"/>`}
+  g+=`<rect x="${pl}" y="${pt_}" width="${w-pl-pr}" height="${Y(1)-pt_}" fill="rgba(255,61,46,.05)"/>`;
+  if(series.length>1){const a=k=>`<polygon points="${X(off).toFixed(1)},${Y(0)} ${pts(k)} ${X(119).toFixed(1)},${Y(0)}" fill="url(#${k==='s'?'sa':'fa'})"/>`;
+    g+=a('s')+a('f')+`<polyline points="${pts('s')}" fill="none" stroke="#a5d8ff" stroke-width="2.5" stroke-linejoin="round"/><polyline points="${pts('f')}" fill="none" stroke="#ff7a1a" stroke-width="2.5" stroke-linejoin="round"/>`;
+    const l=series[series.length-1];g+=`<circle cx="${X(119)}" cy="${Y(l.s)}" r="4" fill="#a5d8ff"/><circle cx="${X(119)}" cy="${Y(l.f)}" r="4" fill="#ff7a1a"/>`}
+  else g+=`<text x="${w/2}" y="${Y(1.55)}" text-anchor="middle">Inicia la vigilancia para ver la señal</text>`;
+  g+=`<line x1="${pl}" x2="${w-pr}" y1="${Y(1)}" y2="${Y(1)}" stroke="rgba(255,255,255,.6)" stroke-dasharray="5 5"/><text x="${w-pr}" y="${Y(1)-6}" text-anchor="end">Umbral de alerta</text><text x="${pl}" y="${h-5}">hace 2 min</text><text x="${w-pr}" y="${h-5}" text-anchor="end">ahora</text>`;
+  chart.innerHTML=g;
+}
+function drawChart24(){
+  const s=$('chart24'),w=s.clientWidth,h=s.clientHeight;if(!w||!h)return;
+  const now=Date.now(),t0=now-864e5,pl=6,pr=6,pt_=8,pb=22,X=t=>pl+(w-pl-pr)*((t-t0)/864e5),Y=v=>pt_+(h-pt_-pb)*(1-v/100);
+  let g='<defs><linearGradient id="ra" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fb923c" stop-opacity=".45"/><stop offset="1" stop-color="#fb923c" stop-opacity="0"/></linearGradient></defs>';
+  [25,50,75].forEach(v=>g+=`<line x1="${pl}" x2="${w-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(255,255,255,.06)"/>`);
+  const pts=riskLog.filter(p=>p.t>t0);
+  if(pts.length>1){const ln=pts.map(p=>X(p.t).toFixed(1)+','+Y(p.r).toFixed(1)).join(' ');g+=`<polygon points="${X(pts[0].t)},${Y(0)} ${ln} ${X(pts[pts.length-1].t)},${Y(0)}" fill="url(#ra)"/><polyline points="${ln}" fill="none" stroke="#fb923c" stroke-width="2"/>`}
+  else g+=`<text x="${w/2}" y="${h/2}" text-anchor="middle">La bitácora se llena mientras vigilas</text>`;
+  events.filter(e=>e.t>t0).forEach(e=>{g+=`<line x1="${X(e.t)}" x2="${X(e.t)}" y1="${pt_}" y2="${Y(0)}" stroke="#ff3d2e" stroke-width="3"/>`});
+  for(let k=0;k<=4;k++){const t=t0+k*216e5;g+=`<text x="${X(t)}" y="${h-5}" text-anchor="${k===0?'start':k===4?'end':'middle'}">${k===4?'ahora':hhmm(t)}</text>`}
+  s.innerHTML=g;
+}
+window.addEventListener('resize',()=>{if(!$('v-hist').hidden)drawChart24()});
+
+/* ---------------- setup, today, history ---------------- */
+function renderSetup(){
+  const st=[
+    ['Iniciar la cámara del celular',flags.cam,'Iniciar',()=>{$('bCam').click()}],
+    ['Marcar la zona de la montaña',zones.length>0,'Marcar',()=>{go('home');if(!src){toast('Primero inicia la cámara o la demo');return}setEdit(true)}],
+    ['Activar el riesgo por clima',S.lat!=null,'Activar',()=>go('wx')],
+    ['Agregar contactos de aviso',contacts.length>0,'Agregar',()=>go('ct')],
+    ['Conectar alertas a Telegram',!!(S.tgToken&&S.tgChat),'Conectar',()=>go('set')],
+    ['Probar la alarma',flags.tested,'Probar',testAlarm]];
+  const done=st.filter(s=>s[1]).length;
+  $('sNum').textContent=done+'/6';$('sRing').setAttribute('stroke-dasharray',(done/6*100)+' 100');
+  $('steps').innerHTML=st.map((s,i)=>`<li class="${s[1]?'done':''}"><i class="ck"></i><span>${s[0]}</span>${s[1]?'':`<button data-st="${i}">${s[2]}</button>`}</li>`).join('');
+  $('steps').querySelectorAll('[data-st]').forEach(b=>b.addEventListener('click',st[+b.dataset.st][3]));
+}
+const isToday=t=>new Date(t).toDateString()===new Date().toDateString();
+function renderToday(){
+  const m=Math.floor(watchSec/60);$('kT').textContent=m<60?m+' min':Math.floor(m/60)+' h '+(m%60)+' m';
+  const today=events.filter(e=>isToday(e.t));$('kA').textContent=today.length;
+  const mx=Math.max(camRisk,...riskLog.filter(p=>isToday(p.t)).map(p=>p.r),0);$('kMax').textContent=mx||'—';
+  const c=events.filter(e=>e.state==='confirmado').length,f=events.filter(e=>e.state==='descartado').length,p=events.filter(e=>e.state==='pendiente').length;
+  $('kP').textContent=c+f?Math.round(c/(c+f)*100)+' %':'—';
+  $('xT').textContent=events.length;$('xC').textContent=c;$('xF').textContent=f;$('xP').textContent=p;
+  const bd=$('badge');bd.hidden=!p;bd.textContent=p;
+}
+const SEQL=['−10 s','−8 s','−6 s','−4 s','−2 s','ahora'];
+const strip=a=>(a||[]).map((u,i,arr)=>`<figure><img src="${esc(u)}" alt=""><figcaption>${SEQL[6-arr.length+i]}</figcaption></figure>`).join('');
+function renderList(){
+  $('list').innerHTML=events.length?events.map(e=>`<details class="ev"><summary><img src="${esc(e.thumb)}" alt="Captura"><div><b>${esc(e.kind)} · ${esc(e.zone||'')}</b><small>${esc(new Date(e.t).toLocaleString('es-CO',{dateStyle:'medium',timeStyle:'short'}))} · riesgo ${e.risk??'—'}</small></div><span class="tag t-${esc(e.state)}">${esc(e.state[0].toUpperCase()+e.state.slice(1))}</span></summary><div class="strip">${strip(e.seq)}</div></details>`).join(''):'<p class="emptyh">Sin alertas registradas. Prueba la demostración para ver una.</p>';
+  renderToday();
+}
+let clearArm=0;
+$('bClear').addEventListener('click',()=>{if(Date.now()-clearArm>4000){clearArm=Date.now();$('bClear').textContent='Toca otra vez para borrar';setTimeout(()=>$('bClear').textContent='Borrar historial',4000);return}events=[];save();renderList();drawChart24();$('bClear').textContent='Borrar historial'});
+let resetArm=0;
+$('bReset').addEventListener('click',()=>{if(Date.now()-resetArm>4000){resetArm=Date.now();$('bReset').textContent='Toca otra vez para confirmar';setTimeout(()=>$('bReset').textContent='Borrar todos los datos',4000);return}try{localStorage.removeItem(KEY)}catch(e){}location.reload()});
+
+/* ---------------- contacts ---------------- */
+const EMERG=[['Bomberos','119'],['Línea de emergencias','123'],['Defensa Civil','144'],['Cruz Roja','132']];
+const waNum=p=>{let d=String(p).replace(/\D/g,'');if(d.length===10&&d[0]==='3')d='57'+d;return d};
+const alertText=()=>'ALERTA: posible incendio en '+S.place+(bestZone?' ('+bestZone+')':'')+'. '+new Date().toLocaleString('es-CO')+locTxt(' ')+(wx?' Viento hacia el '+card(wx.dir+180)+' a '+Math.round(wx.wind)+' km/h.':'')+' Llamar a Bomberos 119.';
+function renderContacts(){
+  $('emerg').innerHTML=EMERG.map(([n,t])=>`<div class="ct"><span class="av e">${t}</span><div><b>${n}</b><small>Llamada gratuita</small></div><a class="btn ${t==='119'?'danger':''}" href="tel:${t}">Llamar</a></div>`).join('');
+  $('contacts').innerHTML=contacts.length?contacts.map((c,i)=>`<div class="ct"><span class="av">${esc((c.name||'?')[0].toUpperCase())}</span><div><b>${esc(c.name)}</b><small>${esc(c.phone)}</small></div><a class="btn wa" href="https://wa.me/${waNum(c.phone)}?text=${encodeURIComponent(alertText())}" target="_blank" rel="noopener">WhatsApp</a><a class="btn" href="tel:${esc(c.phone.replace(/[^\d+]/g,''))}" aria-label="Llamar">Llamar</a><button data-cd="${i}" aria-label="Quitar contacto">×</button></div>`).join(''):'<p class="emptyh" style="padding:12px 0">Aún no hay contactos.</p>';
+  $('contacts').querySelectorAll('[data-cd]').forEach(b=>b.addEventListener('click',()=>{contacts.splice(+b.dataset.cd,1);save();renderContacts();renderSetup()}));
+}
+$('bAddC').addEventListener('click',()=>{const n=$('cName').value.trim(),p=$('cPhone').value.trim();if(!n||p.replace(/\D/g,'').length<7)return toast('Escribe nombre y un celular válido');contacts.push({name:n,phone:p});$('cName').value='';$('cPhone').value='';save();renderContacts();renderSetup();toast(n+' agregado a tu red')});
+
+/* ---------------- weather ---------------- */
+const fwi=(T,RH,wind,dry,rain7)=>Math.round(clamp(clamp((T-12)*2.2,0,40)+clamp((70-RH)*.75,0,35)+clamp(wind*.7,0,20)+clamp(dry*2,0,24)-clamp(rain7*1.2,0,30),0,100));
+async function loadWeather(quiet){
+  if(S.lat==null){renderWx();return}
+  try{
+    const u='https://api.open-meteo.com/v1/forecast?latitude='+S.lat+'&longitude='+S.lon+'&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m&hourly=temperature_2m,relative_humidity_2m,wind_speed_10m&daily=precipitation_sum&past_days=14&forecast_days=3&timezone=auto';
+    const j=await (await fetch(u)).json();
+    const today=j.current.time.slice(0,10),di=j.daily.time.indexOf(today);
+    let dry=0;for(let i=di;i>=0;i--){if(j.daily.precipitation_sum[i]>=1)break;dry++}
+    let rain7=0;for(let i=Math.max(0,di-6);i<=di;i++)rain7+=j.daily.precipitation_sum[i]||0;
+    const c=j.current,hi=j.hourly.time.findIndex(t=>t>=c.time.slice(0,13));
+    const fc=[];for(let k=0;k<24;k++){const i=hi+k;if(i<0||i>=j.hourly.time.length)break;fc.push({t:j.hourly.time[i],r:fwi(j.hourly.temperature_2m[i],j.hourly.relative_humidity_2m[i],j.hourly.wind_speed_10m[i],dry,rain7)})}
+    wx={T:c.temperature_2m,RH:c.relative_humidity_2m,wind:c.wind_speed_10m,gust:c.wind_gusts_10m,dir:c.wind_direction_10m,dry,rain7,idx:fwi(c.temperature_2m,c.relative_humidity_2m,c.wind_speed_10m,dry,rain7),fc,at:Date.now()};
+    save();renderWx();showVals();if(!timer)idleHero();if(!quiet)toast('Clima actualizado');
+  }catch(e){if(!quiet)toast('No se pudo consultar el clima. Revisa tu conexión.');renderWx()}
+}
+function renderWx(){
+  const has=S.lat!=null;$('wxNo').hidden=has;$('wxYes').hidden=!has;
+  $('locNow').textContent=has?(S.locName||'Coordenadas')+' · '+(+S.lat).toFixed(3)+', '+(+S.lon).toFixed(3):'Sin ubicación.';
+  if(!wx){$('tWx').textContent='—';$('tWxS').textContent=has?'cargando…':'sin ubicación';$('tWind').textContent='—';$('tWindS').textContent='—';return}
+  const lv=level(wx.idx);
+  $('tWx').textContent=LVLN[lv];$('tWxS').textContent='índice '+wx.idx;$('tWind').textContent=Math.round(wx.wind)+' km/h';$('tWindS').textContent='hacia el '+card(wx.dir+180);
+  $('wxPlace').textContent=S.locName||'Mi ubicación';$('wxUpd').textContent='Actualizado '+hhmm(wx.at);
+  $('wxIdx').textContent=wx.idx;$('wxLvl').textContent='Riesgo '+LVLN[lv].toLowerCase();$('wxLvlWrap').style.setProperty('--lv',{ok:'var(--ok)',mid:'var(--mid)',hi:'var(--amb)',red:'var(--red)'}[lv]);
+  $('wxT').textContent=fmt(wx.T,1)+' °C';$('wxH').textContent=Math.round(wx.RH)+' %';$('wxD').textContent=wx.dry+(wx.dry>=14?'+':'');$('wxR').textContent=fmt(wx.rain7,1)+' mm';
+  $('wxG').textContent='ráfagas '+Math.round(wx.gust)+' km/h';
+  $('wArrow').style.transform='rotate('+((wx.dir+180)%360)+'deg)';
+  $('wxWindTxt').textContent='Viento de '+Math.round(wx.wind)+' km/h desde el '+card(wx.dir)+'. Un incendio avanzaría hacia el '+card(wx.dir+180)+'.';
+  const col={ok:'#34d399',mid:'#facc15',hi:'#fb923c',red:'#ff3d2e'};
+  $('fcast').innerHTML=wx.fc.map(p=>`<i style="height:${Math.max(4,p.r)}%;background:${col[level(p.r)]}" title="${esc(p.t.slice(11,16))} · ${p.r}"></i>`).join('');
+  const mx=wx.fc.reduce((a,b)=>b.r>a.r?b:a,{r:-1,t:''});$('fcMax').textContent=mx.t?'Pico '+mx.r+' a las '+mx.t.slice(11,16):'';
+}
+function getGeo(){if(!navigator.geolocation)return toast('Este navegador no da ubicación');
+  navigator.geolocation.getCurrentPosition(p=>{coords=p.coords;S.lat=+p.coords.latitude.toFixed(4);S.lon=+p.coords.longitude.toFixed(4);S.locName='Mi ubicación (GPS)';save();renderSetup();loadWeather()},()=>toast('No se pudo obtener la ubicación. Búscala por nombre.'),{enableHighAccuracy:true,timeout:15000})}
+$('bGeo').addEventListener('click',getGeo);$('bGeo2').addEventListener('click',getGeo);
+$('bGoLoc').addEventListener('click',()=>{go('set');setTimeout(()=>$('locQ').focus(),100)});
+$('bWxRef').addEventListener('click',()=>loadWeather());
+async function locSearch(){const q=$('locQ').value.trim();if(q.length<2)return;
+  try{const j=await (await fetch('https://geocoding-api.open-meteo.com/v1/search?name='+encodeURIComponent(q)+'&count=6&language=es')).json();
+    const r=j.results||[];$('locRes').innerHTML=r.length?r.map((x,i)=>`<button data-li="${i}">${esc(x.name)} · ${esc([x.admin1,x.country].filter(Boolean).join(', '))}</button>`).join(''):'<p class="help">Sin resultados.</p>';
+    $('locRes').querySelectorAll('[data-li]').forEach(b=>b.addEventListener('click',()=>{const x=r[+b.dataset.li];S.lat=x.latitude;S.lon=x.longitude;S.locName=x.name+(x.admin1?', '+x.admin1:'');save();$('locRes').innerHTML='';renderSetup();loadWeather();toast('Ubicación: '+S.locName)}));
+  }catch(e){toast('No se pudo buscar. Revisa tu conexión.')}}
+$('bLocSearch').addEventListener('click',locSearch);$('locQ').addEventListener('keydown',e=>{if(e.key==='Enter')locSearch()});
+setInterval(()=>loadWeather(true),30*60000);
+
+/* ---------------- alert flow ---------------- */
+function capture(maxW){
+  const [w,h]=dims(),k=Math.min(1,maxW/w),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);
+  const x=c.getContext('2d');x.drawImage(src,0,0,c.width,c.height);
+  if(maxW>500){zones.forEach((z,i)=>{x.lineWidth=3;x.strokeStyle=ZC[i%3];x.strokeRect(z.x*c.width,z.y*c.height,z.w*c.width,z.h*c.height)});
+    x.fillStyle='rgba(0,0,0,.65)';x.fillRect(0,c.height-40,c.width,40);x.fillStyle='#fff';x.font='700 20px "Plus Jakarta Sans",sans-serif';x.fillText('Smart TMT · '+S.place+' · '+new Date().toLocaleString('es-CO'),14,c.height-13)}
+  return c;
+}
+const locTxt=(sep='\n')=>{const la=coords?coords.latitude:S.lat,lo=coords?coords.longitude:S.lon;return la!=null?sep+'Ubicación: https://maps.google.com/?q='+(+la).toFixed(5)+','+(+lo).toFixed(5):''};
+async function trigger(best){
+  alertOpen=true;lastAlert=Date.now();$('dim').hidden=true;
+  const big=capture(1280),blob=await new Promise(r=>big.toBlob(r,'image/jpeg',.86));
+  current={t:Date.now(),kind:best.rf>1?'Llamas visibles':'Columna de humo',zone:best.name,risk:camRisk,fp:best.fp,sp:best.sp,thumb:capture(260).toDataURL('image/jpeg',.7),seq:seq.slice(),state:'pendiente'};
+  events.unshift(current);if(events.length>20)events.length=20;save();renderList();
+  $('aT').textContent=current.kind==='Llamas visibles'?'¡Llamas detectadas!':'¡Humo detectado!';
+  $('aI').textContent=current.zone+' · '+hhmm(current.t)+' · riesgo '+camRisk+'/100';
+  $('aImg').src=URL.createObjectURL(blob);$('aSeq').innerHTML=strip(current.seq);
+  if(wx){$('aWind').hidden=false;$('aWind').innerHTML=`<svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="16" fill="rgba(0,0,0,.4)"/><path d="M17 5 L23 23 L17 19 L11 23Z" fill="#ff7a1a" transform="rotate(${(wx.dir+180)%360} 17 17)"/></svg><span>Viento de <b>${Math.round(wx.wind)} km/h</b>: el fuego avanzaría hacia el <b>${card(wx.dir+180)}</b>. Riesgo por clima ${LVLN[level(wx.idx)].toLowerCase()}.</span>`}else $('aWind').hidden=true;
+  $('aStep1').hidden=false;$('aStep2').hidden=true;$('alert').hidden=false;
+  setHero(camRisk,'red',current.kind==='Llamas visibles'?'Llamas detectadas':'Humo detectado','En '+current.zone+'. Revisa la captura y confirma.','riesgo cámara');
+  if(S.sound){beep();let k=0;clearInterval(beepT);beepT=setInterval(()=>{if(!alertOpen||++k>40)return clearInterval(beepT);beep()},1800)}
+  if(S.vib&&navigator.vibrate)navigator.vibrate([500,200,500,200,900]);
+  if(S.notif&&'Notification' in window&&Notification.permission==='granted'){try{new Notification('Smart TMT · Posible incendio',{body:S.place+' · '+current.zone+' · '+current.kind})}catch(e){}}
+  sendTg(blob,'ALERTA Smart TMT · posible incendio\n'+S.place+' · '+current.zone+'\n'+current.kind+' · riesgo '+camRisk+'/100\n'+new Date().toLocaleString('es-CO')+(wx?'\nViento '+Math.round(wx.wind)+' km/h hacia el '+card(wx.dir+180):'')+locTxt()+'\nPendiente de confirmación.');
+}
+function renderProto(){
+  const wa=contacts.length?contacts.map(c=>`<a class="btn wa" href="https://wa.me/${waNum(c.phone)}?text=${encodeURIComponent(alertText())}" target="_blank" rel="noopener">${esc(c.name)}</a>`).join(''):`<a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(alertText())}" target="_blank" rel="noopener">Compartir por WhatsApp</a>`;
+  const P=[
+    ['Llama a los Bomberos','Di qué ves, dónde y desde cuándo.',`<a class="btn danger" href="tel:119">Llamar 119</a><a class="btn" href="tel:123">Llamar 123</a>`],
+    ['Avisa a tus vecinos','El mensaje ya incluye lugar, hora'+(S.lat!=null?', ubicación':'')+(wx?' y viento':'')+'.',wa],
+    ['Ponte a salvo','No subas hacia el fuego: en laderas avanza muy rápido cuesta arriba. No te ubiques hacia donde lo empuja el viento'+(wx?' (con este viento, hacia el '+card(wx.dir+180)+')':'')+'; aléjate por los lados.',''],
+    ['Prepara la evacuación','Documentos, agua, mascotas y llaves del vehículo a mano. Despeja el acceso para los bomberos.',''],
+    ['No intentes apagarlo solo','Si es más grande que un fogón o el viento lo aviva, espera a los bomberos.','']];
+  $('proto').innerHTML=P.map((p,i)=>`<li><input type="checkbox" id="pc${i}" aria-label="${esc(p[0])}"><div><b>${i+1}. ${esc(p[0])}</b><small>${esc(p[1])}</small>${p[2]?'<div class="row">'+p[2]+'</div>':''}</div></li>`).join('');
+}
+function closeAlert(){alertOpen=false;clearInterval(beepT);$('alert').hidden=true;streak=0;series.length=0}
+$('bYes').addEventListener('click',()=>{current.state='confirmado';save();renderList();clearInterval(beepT);renderProto();$('aStep1').hidden=true;$('aStep2').hidden=false;
+  sendTg(null,'CONFIRMADO: incendio en '+S.place+' · '+current.zone+'. Llamar a Bomberos 119.'+locTxt())});
+$('bNo').addEventListener('click',()=>{current.state='descartado';save();renderList();bg=null;frames=0;fAge.fill(0);lastAlert=Date.now()-S.cool*60000+120000;
+  sendTg(null,'Falsa alarma en '+S.place+'. La vigilancia continúa.');closeAlert();toast('Marcada como falsa alarma. Recalibrando…')});
+$('bBack').addEventListener('click',closeAlert);
+function testAlarm(){unlockAudio();beep();setTimeout(beep,700);if(navigator.vibrate)navigator.vibrate([300,150,300]);flags.tested=true;save();renderSetup();
+  if(S.tgToken&&S.tgChat)sendTg(null,'Prueba de alarma Smart TMT · '+S.place+'. Todo funciona.');toast('Alarma probada'+(S.tgToken&&S.tgChat?' y mensaje enviado a Telegram':''))}
+$('bTestAlarm').addEventListener('click',testAlarm);
+
+/* ---------------- Telegram ---------------- */
+const tgMsg=t=>{$('tgMsg').textContent=t};
+async function sendTg(blob,text){if(!S.tgToken||!S.tgChat)return;
+  try{const fd=new FormData();fd.append('chat_id',S.tgChat);if(blob){fd.append('caption',text);fd.append('photo',blob,'alerta.jpg')}else fd.append('text',text);
+    const j=await (await fetch('https://api.telegram.org/bot'+S.tgToken+'/'+(blob?'sendPhoto':'sendMessage'),{method:'POST',body:fd})).json();
+    tgMsg(j.ok?'Último envío correcto · '+hhmm(Date.now()):'Telegram respondió: '+j.description)}catch(e){tgMsg('No se pudo enviar a Telegram. Revisa la conexión.')}}
+$('bDetect').addEventListener('click',async()=>{if(!S.tgToken)return tgMsg('Primero pega el token del bot.');
+  try{const j=await (await fetch('https://api.telegram.org/bot'+S.tgToken+'/getUpdates')).json();if(!j.ok)return tgMsg('Token no válido: '+j.description);
+    const u=j.result.reverse().map(x=>x.message||x.my_chat_member||x.channel_post).find(Boolean);if(!u)return tgMsg('No hay mensajes. Escríbele al bot y vuelve a intentar.');
+    S.tgChat=String(u.chat.id);$('tgChat').value=S.tgChat;save();renderSetup();tgMsg('Chat detectado: '+(u.chat.title||u.chat.first_name||u.chat.id))}catch(e){tgMsg('No se pudo conectar con Telegram.')}});
+$('bTest').addEventListener('click',()=>{if(!S.tgToken||!S.tgChat)return tgMsg('Falta el token o el chat.');sendTg(null,'Prueba de Smart TMT · Vigía ('+S.place+'). Las alertas llegarán aquí.')});
+
+/* ---------------- controls ---------------- */
+$('bCam').addEventListener('click',()=>{if(timer&&src)stop();else startCam()});
+$('bDemo').addEventListener('click',startDemo);
+$('bZone').addEventListener('click',()=>{if(!src)return toast('Primero inicia la cámara, la demo o un video');setEdit(!editing)});
+$('bNewZone').addEventListener('click',()=>{go('home');if(!src)return toast('Primero inicia la cámara o la demo');setEdit(true)});
+$('bDim').addEventListener('click',()=>{if(!timer)return toast('Inicia la vigilancia primero');$('dim').hidden=false});
+$('dim').addEventListener('click',()=>{$('dim').hidden=true});
+
+renderZones();renderContacts();renderSetup();renderList();renderWx();idleHero();drawChart();drawOv();
+if(S.lat!=null&&(!wx||Date.now()-wx.at>20*60000))loadWeather(true);
+}
+</script>
+</body>
+</html>

@@ -430,6 +430,16 @@ code{background:rgba(0,0,0,.4);padding:1px 6px;border-radius:6px;overflow-wrap:a
         <div class="row"><button id="bTestAlarm">Probar alarma</button></div>
       </div>
       <div class="card">
+        <h2>Perfil nocturno</h2>
+        <p class="sub">De noche el humo no se ve: se vigilan las llamas, con más persistencia para evitar falsas alarmas por luces.</p>
+        <div style="margin-top:6px">
+          <label class="sw"><span>Activar al anochecer<small>Se detecta por la oscuridad de la imagen</small></span><input type="checkbox" data-k="nightAuto"></label>
+          <label class="sw"><span>Pantalla oscura al anochecer<small>Ahorra batería y no ilumina la escena</small></span><input type="checkbox" data-k="nightDim"></label>
+        </div>
+        <label for="nightPersist">Persistencia nocturna <span class="val" id="npV"></span></label>
+        <input type="range" id="nightPersist" min="5" max="60" data-k="nightPersist">
+      </div>
+      <div class="card">
         <div class="ch"><h2>Zonas vigiladas</h2><button id="bNewZone">Nueva zona</button></div>
         <p class="sub">Hasta 3 zonas con nombre. Sin zonas se vigila toda la imagen.</p>
         <div id="zones" style="margin-top:8px"></div>
@@ -508,7 +518,7 @@ const work=document.createElement('canvas');work.width=W;work.height=H;
 const wctx=work.getContext('2d',{willReadFrequently:true});
 const ZC=['#facc15','#22d3ee','#c084fc'];
 const PRESETS={con:{sens:4,persist:20},eq:{sens:6,persist:10},sen:{sens:8,persist:6}};
-const S={preset:'eq',sens:6,persist:10,cool:10,fog:true,sound:true,vib:true,notif:false,adaptive:true,tgToken:'',tgChat:'',place:'Montaña frente a mi casa',lat:null,lon:null,locName:''};
+const S={preset:'eq',sens:6,persist:10,cool:10,fog:true,sound:true,vib:true,notif:false,adaptive:true,nightAuto:true,nightDim:false,nightPersist:20,tgToken:'',tgChat:'',place:'Montaña frente a mi casa',lat:null,lon:null,locName:''};
 let zones=[],events=[],contacts=[],riskLog=[],watchSec=0,flags={cam:false,tested:false},wx=null;
 const KEY='tmtVigiaPro';
 try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');
@@ -519,6 +529,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,zones,events:even
 let src=null,timer=null,bg=null,prevL=null,mask=null;const fAge=new Uint16Array(N),flick=new Float32Array(N);
 let frames=0,streak=0,lastAlert=0,stream=null,wake=null,alertOpen=false,editing=false,drag=null,current=null,coords=null,actx=null,beepT=null,demoRaf=0,demoStart=0,camRisk=0,minuteMax=0,seq=[],bestZone='';
 const series=[];
+let nightOn=false,nightCnt=0;
 const fmt=(v,d)=>v.toLocaleString('es-CO',{minimumFractionDigits:d,maximumFractionDigits:d});
 const hhmm=t=>new Date(t).toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -545,7 +556,7 @@ function idleHero(){
 }
 
 /* ---------------- settings ---------------- */
-function showVals(){const e=effSens();$('sensV').textContent=S.sens+' / 10'+(e!==S.sens?' · activa '+e:'');$('persV').textContent=S.persist+' s';
+function showVals(){$('npV').textContent=S.nightPersist+' s';const e=effSens();$('sensV').textContent=S.sens+' / 10'+(e!==S.sens?' · activa '+e:'');$('persV').textContent=S.persist+' s';
   document.querySelectorAll('#seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.p===S.preset)))}
 function bindInputs(){document.querySelectorAll('[data-k]').forEach(el=>{const k=el.dataset.k;if(el.type==='checkbox')el.checked=!!S[k];else el.value=S[k]})}
 document.querySelectorAll('[data-k]').forEach(el=>{
@@ -618,7 +629,7 @@ function startDemo(){unlockAudio();stopStream();vid.pause();stopDemo();demoStart
 /* ---------------- engine ---------------- */
 function begin(label){
   const [w,h]=dims();if(w&&h)stage.style.aspectRatio=w+'/'+h;
-  bg=null;prevL=null;fAge.fill(0);flick.fill(0);frames=0;streak=0;series.length=0;seq=[];
+  bg=null;prevL=null;fAge.fill(0);flick.fill(0);frames=0;streak=0;series.length=0;seq=[];nightOn=false;nightCnt=0;
   $('empty').hidden=true;$('hud').hidden=false;$('scan').hidden=false;$('hSrc').textContent=label;
   $('bCam').classList.add('on');$('bCamT').textContent='Detener vigilancia';
   clearInterval(timer);timer=setInterval(tick,1000);requestWake();bat&&bat.u&&bat.u();
@@ -633,6 +644,8 @@ function stop(){
   ['vS','vF','vP'].forEach(i=>$(i).textContent='—');['bS','bF','bP'].forEach(i=>$(i).style.width='0');$('tCam').textContent='—';$('tCamS').textContent='sin señal';$('zBest').textContent='—';
   try{wake&&wake.release()}catch(e){}idleHero();drawOv();save();bat&&bat.u&&bat.u();
 }
+function updNight(m){const want=nightOn?m<60:m<45;if(want!==nightOn){if(++nightCnt>=(frames<3?1:10)){nightOn=want;nightCnt=0;onNight(want)}}else nightCnt=0}
+function onNight(on){if(!S.nightAuto)return;toast(on?'Modo nocturno: se vigilan las llamas · persistencia '+Math.max(S.persist,S.nightPersist)+' s':'Amaneció: vuelve el perfil diurno');if(on&&S.nightDim&&!alertOpen)$('dim').hidden=false}
 function analyze(){
   wctx.drawImage(src,0,0,W,H);
   const d=wctx.getImageData(0,0,W,H).data;
@@ -640,7 +653,7 @@ function analyze(){
   for(let i=0;i<N;i++){const p=i*4;L[i]=.299*d[p]+.587*d[p+1]+.114*d[p+2];sl+=L[i]}
   if(!bg){bg=L.slice();prevL=L.slice()}
   for(let i=0;i<N;i++)sb+=bg[i];
-  const shift=(sl-sb)/N,meanL=sl/N,night=meanL<45,still=src===img,ready=frames>=5;
+  const shift=(sl-sb)/N,meanL=sl/N;updNight(meanL);const night=nightOn,still=src===img,ready=frames>=5;
   const raw=new Uint8Array(N),grey=new Uint8Array(N);
   for(let i=0;i<N;i++){const p=i*4,r=d[p],g=d[p+1],b=d[p+2],l=L[i],mx=Math.max(r,g,b),mn=Math.min(r,g,b);
     flick[i]=flick[i]*.8+Math.abs(l-prevL[i])*.2;
@@ -660,7 +673,7 @@ function analyze(){
 function tick(){
   if(!src||alertOpen)return;const [w]=dims();if(!w)return;
   const res=analyze();frames++;watchSec++;if(watchSec%30===0)save();
-  const T=thr(),need=S.persist;
+  const T=thr(),need=(nightOn&&S.nightAuto)?Math.max(S.persist,S.nightPersist):S.persist;
   let best=null;for(const r of res){r.fog=S.fog&&r.gp>65;r.rf=r.fp/T.f;r.rs=(r.fog||r.night)?0:r.sp/T.s;r.sc=Math.max(r.rf,r.rs);if(!best||r.sc>best.sc)best=r}
   const hot=best.sc>1;streak=hot?streak+1:Math.max(0,streak-1);
   series.push({f:best.rf,s:best.rs});if(series.length>120)series.shift();
@@ -670,7 +683,7 @@ function tick(){
   $('vS').textContent=(best.fog||best.night)?'pausa':fmt(best.sp,1)+' %';$('vF').textContent=fmt(best.fp,2)+' %';$('vP').textContent=Math.min(streak,need)+'/'+need+' s';
   $('bS').style.width=Math.min(100,best.rs*50)+'%';$('bF').style.width=Math.min(100,best.rf*50)+'%';$('bP').style.width=Math.min(100,streak/need*100)+'%';
   bestZone=best.name;$('zBest').textContent=best.name;
-  $('hMode').textContent=best.night?'Nocturno':best.fog?'Neblina':'Diurno';$('hZones').textContent=activeZones().length+(activeZones().length>1?' zonas':' zona');
+  $('hMode').textContent=best.night?(S.nightAuto?'Nocturno · perfil auto':'Nocturno'):best.fog?'Neblina':'Diurno';$('hZones').textContent=activeZones().length+(activeZones().length>1?' zonas':' zona');
   $('tCam').textContent=camRisk;$('tCamS').textContent=hot?'señal en '+best.name:'sin señal';
   const lv=level(camRisk);
   if(frames<5&&src!==img)setHero(camRisk,'ok','Calibrando','Aprendiendo cómo se ve la montaña en este momento…','riesgo cámara');
